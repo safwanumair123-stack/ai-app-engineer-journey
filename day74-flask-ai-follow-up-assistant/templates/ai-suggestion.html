@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Follow-Up Suggestion</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <h1>AI Follow-Up Suggestion</h1>
+
+        <p>
+            Review and edit this suggested follow-up message before saving it.
+        </p>
+
+        <p>
+            <a href="/logout">
+                Log out
+            </a>
+        </p>
+    </header>
+
+    <main>
+        <p>
+            <a href="/enquiry/{{ enquiry.reference_number }}">
+                Back to enquiry
+            </a>
+        </p>
+
+        <section>
+            <h2>
+                Enquiry summary
+            </h2>
+
+            <div class="enquiry-card">
+                <p>
+                    <strong>
+                        Customer:
+                    </strong>
+                    {{ enquiry.customer_name }}
+                </p>
+
+                <p>
+                    <strong>
+                        Reference number:
+                    </strong>
+                    {{ enquiry.reference_number }}
+                </p>
+
+                <p>
+                    <strong>
+                        Enquiry type:
+                    </strong>
+                    {{ enquiry.enquiry_type }}
+                </p>
+
+                <p>
+                    <strong>
+                        Priority:
+                    </strong>
+                    {{ enquiry.priority }}
+                </p>
+
+                <p>
+                    <strong>
+                        Status:
+                    </strong>
+                    {{ enquiry.status }}
+                </p>
+
+                {% if enquiry.follow_up_date %}
+                    <p>
+                        <strong>
+                            Follow-up date:
+                        </strong>
+                        {{ enquiry.follow_up_date }}
+                    </p>
+                {% endif %}
+
+                {% if enquiry.next_action %}
+                    <p>
+                        <strong>
+                            Next action:
+                        </strong>
+                        {{ enquiry.next_action }}
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section>
+            <h2>
+                Suggested follow-up message
+            </h2>
+
+            <p>
+                This is a draft suggestion. Please review it carefully and make any changes before saving it as a note.
+            </p>
+
+            <form method="POST" action="/save-ai-suggestion/{{ enquiry.reference_number }}">
+                <label for="suggested-message">
+                    Suggested message
+                </label>
+
+                <textarea
+                    id="suggested-message"
+                    name="suggested-message"
+                    rows="12"
+                >{{ suggested_message }}</textarea>
+
+                <button type="submit">
+                    Save as enquiry note
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <p>
+            Enquiry Tracker — Day 74 practice project
+        </p>
+    </footer>
+</body>
+</html>
