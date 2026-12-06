@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enquiry Tracker | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-content">
+            <div>
+                <h1>Enquiry Tracker</h1>
+                <p>Manage enquiries, follow-ups, and customer commitments</p>
+            </div>
+
+            <nav class="header-navigation">
+                <a href="{{ url_for('index') }}" class="nav-link">Dashboard</a>
+
+                {% if session.get('user_role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Admin</a>
+                {% endif %}
+
+                <a href="{{ url_for('export_enquiries') }}" class="nav-link">Export CSV</a>
+                <a href="{{ url_for('logout') }}" class="nav-link">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-content">
+        {% if message %}
+            <div class="alert alert-{{ message_type }}">
+                {% if message_type == 'error' %}
+                    {% if message is string %}
+                        {{ message }}
+                    {% else %}
+                        <ul>
+                            {% for error in message %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                {% else %}
+                    {{ message }}
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <section class="welcome-section">
+            <h2>Welcome, {{ session.get('user_name') }}.</h2>
+            <p>Role: {{ session.get('user_role')|capitalize }}</p>
+            <p>Use this dashboard to see which enquiries and customer commitments need attention today.</p>
+        </section>
+
+        <section class="metric-grid">
+            <div class="metric-card">
+                <h3>Total enquiries</h3>
+                <p class="metric-value">{{ dashboard_summary.total_enquiries }}</p>
+            </div>
+
+            <div class="metric-card">
+                <h3>Total estimated value</h3>
+                <p class="metric-value">Rs {{ '%.2f'|format(dashboard_summary.total_estimated_value) }}</p>
+            </div>
+
+            <div class="metric-card">
+                <h3>Overdue follow-ups</h3>
+                <p class="metric-value">{{ dashboard_summary.overdue_follow_ups }}</p>
+            </div>
+
+            <div class="metric-card">
+                <h3>Commitments due today</h3>
+                <p class="metric-value">{{ commitment_summary.commitments_due_today|length }}</p>
+            </div>
+
+            <div class="metric-card">
+                <h3>Overdue commitments</h3>
+                <p class="metric-value">{{ commitment_summary.overdue_commitments|length }}</p>
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Weekly review and open pipeline</h2>
+            <p class="section-description">Week starting {{ weekly_review_summary.week_start_date }} (Monday).</p>
+
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <h3>Open enquiries</h3>
+                    <p class="metric-value">{{ weekly_review_summary.open_enquiries }}</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Open pipeline value</h3>
+                    <p class="metric-value">Rs {{ '%.2f'|format(weekly_review_summary.open_pipeline_value) }}</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>High-priority open enquiries</h3>
+                    <p class="metric-value">{{ weekly_review_summary.high_priority_open_enquiries }}</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Commitments completed this week</h3>
+                    <p class="metric-value">{{ weekly_review_summary.commitments_completed_this_week }}</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Commitments missed this week</h3>
+                    <p class="metric-value">{{ weekly_review_summary.commitments_missed_this_week }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Enquiries that need action</h2>
+
+            {% if action_needed_enquiries %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Customer</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Follow-up date</th>
+                                <th>Next action</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for enquiry in action_needed_enquiries %}
+                                <tr>
+                                    <td>{{ enquiry['reference_number'] }}</td>
+                                    <td>{{ enquiry['customer_name'] }}</td>
+                                    <td>{{ enquiry['priority'] }}</td>
+                                    <td>{{ enquiry['status'] }}</td>
+                                    <td>{{ enquiry['follow_up_date'] or 'Not set' }}</td>
+                                    <td>{{ enquiry['next_action'] or 'Not set' }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No enquiries currently need action.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Follow-ups due today</h2>
+
+            {% if follow_ups_due_today %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Customer</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Follow-up date</th>
+                                <th>Next action</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for enquiry in follow_ups_due_today %}
+                                <tr>
+                                    <td>{{ enquiry['reference_number'] }}</td>
+                                    <td>{{ enquiry['customer_name'] }}</td>
+                                    <td>{{ enquiry['priority'] }}</td>
+                                    <td>{{ enquiry['status'] }}</td>
+                                    <td>{{ enquiry['follow_up_date'] }}</td>
+                                    <td>{{ enquiry['next_action'] or 'Not set' }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No follow-ups are due today.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Customer commitments due today</h2>
+
+            {% if commitment_summary.commitments_due_today %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Commitment</th>
+                                <th>Due date</th>
+                                <th>Due time</th>
+                                <th>Responsible person</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for commitment in commitment_summary.commitments_due_today %}
+                                <tr>
+                                    <td>{{ commitment['customer_name'] }}</td>
+                                    <td>{{ commitment['commitment_text'] }}</td>
+                                    <td>{{ commitment['due_date'] }}</td>
+                                    <td>{{ commitment['due_time'] or 'Not set' }}</td>
+                                    <td>{{ commitment['responsible_person'] }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=commitment['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No customer commitments are due today.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Overdue customer commitments</h2>
+
+            {% if commitment_summary.overdue_commitments %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Commitment</th>
+                                <th>Due date</th>
+                                <th>Due time</th>
+                                <th>Responsible person</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for commitment in commitment_summary.overdue_commitments %}
+                                <tr>
+                                    <td>{{ commitment['customer_name'] }}</td>
+                                    <td>{{ commitment['commitment_text'] }}</td>
+                                    <td>{{ commitment['due_date'] }}</td>
+                                    <td>{{ commitment['due_time'] or 'Not set' }}</td>
+                                    <td>{{ commitment['responsible_person'] }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=commitment['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No overdue customer commitments.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Create a new enquiry</h2>
+
+            <form method="POST" action="{{ url_for('create_enquiry') }}" class="form-card">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="customer-name">Customer name</label>
+                        <input type="text" id="customer-name" name="customer-name" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="customer-email">Customer email</label>
+                        <input type="email" id="customer-email" name="customer-email" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="customer-phone">Customer phone</label>
+                        <input type="tel" id="customer-phone" name="customer-phone" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="enquiry-type">Enquiry type</label>
+                        <select id="enquiry-type" name="enquiry-type" required>
+                            {% for enquiry_type in approved_enquiry_types %}
+                                <option value="{{ enquiry_type }}">{{ enquiry_type }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="priority">Priority</label>
+                        <select id="priority" name="priority" required>
+                            {% for priority in approved_priorities %}
+                                <option value="{{ priority }}">{{ priority }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="assigned-to">Assigned to</label>
+                        <input type="text" id="assigned-to" name="assigned-to" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="enquiry-source">Enquiry source</label>
+                        <select id="enquiry-source" name="enquiry-source" required>
+                            {% for source in approved_sources %}
+                                <option value="{{ source }}">{{ source }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="estimated-value">Estimated value</label>
+                        <input type="number" id="estimated-value" name="estimated-value" step="0.01" min="0" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="follow-up-date">Follow-up date</label>
+                        <input type="date" id="follow-up-date" name="follow-up-date">
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label for="enquiry-details">Enquiry details</label>
+                        <textarea id="enquiry-details" name="enquiry-details" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label for="next-action">Next action</label>
+                        <input type="text" id="next-action" name="next-action" placeholder="For example: Send quotation">
+                    </div>
+                </div>
+
+                <button type="submit" class="primary-button">
+                    Create enquiry
+                </button>
+            </form>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>All enquiries</h2>
+
+            <form method="GET" action="{{ url_for('index') }}" class="filter-form">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="search-text">Search</label>
+                        <input type="text" id="search-text" name="search-text" value="{{ search_text }}">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="search-field">Search by</label>
+                        <select id="search-field" name="search-field">
+                            <option value="customer-name" {% if search_field == 'customer-name' %}selected{% endif %}>
+                                Customer name
+                            </option>
+
+                            <option value="enquiry-type" {% if search_field == 'enquiry-type' %}selected{% endif %}>
+                                Enquiry type
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="status-filter">Status</label>
+                        <select id="status-filter" name="status-filter">
+                            <option value="">All statuses</option>
+
+                            {% for status in approved_statuses %}
+                                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>
+                                    {{ status }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="priority-filter">Priority</label>
+                        <select id="priority-filter" name="priority-filter">
+                            <option value="">All priorities</option>
+
+                            {% for priority in approved_priorities %}
+                                <option value="{{ priority }}" {% if priority_filter == priority %}selected{% endif %}>
+                                    {{ priority }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="assigned-to-filter">Assigned to</label>
+                        <select id="assigned-to-filter" name="assigned-to-filter">
+                            <option value="">All people</option>
+
+                            {% for assigned_name in assigned_names %}
+                                <option value="{{ assigned_name }}" {% if assigned_to_filter == assigned_name %}selected{% endif %}>
+                                    {{ assigned_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="source-filter">Source</label>
+                        <select id="source-filter" name="source-filter">
+                            <option value="">All sources</option>
+
+                            {% for source in approved_sources %}
+                                <option value="{{ source }}" {% if source_filter == source %}selected{% endif %}>
+                                    {{ source }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="overdue-only">Overdue only</label>
+                        <select id="overdue-only" name="overdue-only">
+                            <option value="">No</option>
+                            <option value="yes" {% if overdue_only == 'yes' %}selected{% endif %}>
+                                Yes
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="sort-by-follow-up">Sort by follow-up</label>
+                        <select id="sort-by-follow-up" name="sort-by-follow-up">
+                            <option value="">No</option>
+                            <option value="yes" {% if sort_by_follow_up == 'yes' %}selected{% endif %}>
+                                Yes
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="secondary-button">
+                    Apply filters
+                </button>
+            </form>
+
+            {% if enquiries %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Customer</th>
+                                <th>Type</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Assigned to</th>
+                                <th>Value</th>
+                                <th>Follow-up date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for enquiry in enquiries %}
+                                <tr>
+                                    <td>{{ enquiry['reference_number'] }}</td>
+                                    <td>{{ enquiry['customer_name'] }}</td>
+                                    <td>{{ enquiry['enquiry_type'] }}</td>
+                                    <td>{{ enquiry['priority'] }}</td>
+                                    <td>{{ enquiry['status'] }}</td>
+                                    <td>{{ enquiry['assigned_to'] }}</td>
+                                    <td>Rs {{ '%.2f'|format(enquiry['estimated_value']) }}</td>
+                                    <td>{{ enquiry['follow_up_date'] or 'Not set' }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Showing 0 of 0 enquiries.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>Enquiry Tracker | Day 76: Weekly review and open pipeline</p>
+    </footer>
+</body>
+</html>
