@@ -47,10 +47,10 @@
         {% endif %}
 
         <section class="welcome-section">
-    <h2>Welcome, {{ session.get('user_name') }}.</h2>
-    <p>Role: {{ session.get('user_role')|capitalize }}</p>
-    <p>Use this dashboard to see which enquiries and customer commitments need attention today.</p>
-</section>
+            <h2>Welcome, {{ session.get('user_name') }}.</h2>
+            <p>Role: {{ session.get('user_role')|capitalize }}</p>
+            <p>Use this dashboard to see which enquiries and customer commitments need attention today.</p>
+        </section>
 
         <section class="metric-grid">
             <div class="metric-card">
@@ -122,47 +122,48 @@
         </section>
 
         <section class="dashboard-section">
-            <section class="dashboard-section">
-    <h2>Follow-ups due today</h2>
+            <h2>Follow-ups due today</h2>
 
-    {% if follow_ups_due_today %}
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Reference</th>
-                        <th>Customer</th>
-                        <th>Priority</th>
-                        <th>Status</th>
-                        <th>Follow-up date</th>
-                        <th>Next action</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
+            {% if follow_ups_due_today %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Customer</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Follow-up date</th>
+                                <th>Next action</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
-                <tbody>
-                    {% for enquiry in follow_ups_due_today %}
-                        <tr>
-                            <td>{{ enquiry['reference_number'] }}</td>
-                            <td>{{ enquiry['customer_name'] }}</td>
-                            <td>{{ enquiry['priority'] }}</td>
-                            <td>{{ enquiry['status'] }}</td>
-                            <td>{{ enquiry['follow_up_date'] }}</td>
-                            <td>{{ enquiry['next_action'] or 'Not set' }}</td>
-                            <td>
-                                <a class="button-link" href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}">
-                                    View
-                                </a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <p class="empty-state">No follow-ups are due today.</p>
-    {% endif %}
-</section>
+                        <tbody>
+                            {% for enquiry in follow_ups_due_today %}
+                                <tr>
+                                    <td>{{ enquiry['reference_number'] }}</td>
+                                    <td>{{ enquiry['customer_name'] }}</td>
+                                    <td>{{ enquiry['priority'] }}</td>
+                                    <td>{{ enquiry['status'] }}</td>
+                                    <td>{{ enquiry['follow_up_date'] }}</td>
+                                    <td>{{ enquiry['next_action'] or 'Not set' }}</td>
+                                    <td>
+                                        <a class="button-link" href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No follow-ups are due today.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
             <h2>Customer commitments due today</h2>
 
             {% if commitment_summary.commitments_due_today %}
