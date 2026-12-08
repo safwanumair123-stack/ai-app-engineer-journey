@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enquiry Tracker | Enquiry details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-content">
+            <div>
+                <h1>Enquiry Tracker</h1>
+                <p>Manage enquiries, follow-ups, and customer commitments</p>
+            </div>
+
+            <nav class="header-navigation">
+                <a href="{{ url_for('index') }}" class="nav-link">Dashboard</a>
+
+                {% if session.get('user_role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Admin</a>
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}" class="nav-link">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-content">
+        {% if message %}
+            <div class="alert alert-{{ message_type }}">
+                {% if message_type == 'error' %}
+                    {% if message is string %}
+                        {{ message }}
+                    {% else %}
+                        <ul>
+                            {% for error in message %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                {% else %}
+                    {{ message }}
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <section class="page-title-section">
+            <h2>Enquiry {{ enquiry['reference_number'] }}</h2>
+            <p>Customer: {{ enquiry['customer_name'] }}</p>
+        </section>
+
+        {% if edit_mode %}
+            <section class="dashboard-section">
+                <h2>Edit enquiry</h2>
+
+                <form method="POST" action="{{ url_for('edit_enquiry', reference_number=enquiry['reference_number']) }}" class="form-card">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="customer-name">Customer name</label>
+                            <input type="text" id="customer-name" name="customer-name" value="{{ enquiry['customer_name'] }}" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="customer-email">Customer email</label>
+                            <input type="email" id="customer-email" name="customer-email" value="{{ enquiry['customer_email'] }}" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="customer-phone">Customer phone</label>
+                            <input type="tel" id="customer-phone" name="customer-phone" value="{{ enquiry['customer_phone'] }}" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="enquiry-type">Enquiry type</label>
+                            <select id="enquiry-type" name="enquiry-type" required>
+                                {% for enquiry_type in approved_enquiry_types %}
+                                    <option value="{{ enquiry_type }}" {% if enquiry['enquiry_type'] == enquiry_type %}selected{% endif %}>
+                                        {{ enquiry_type }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="priority">Priority</label>
+                            <select id="priority" name="priority" required>
+                                {% for priority in approved_priorities %}
+                                    <option value="{{ priority }}" {% if enquiry['priority'] == priority %}selected{% endif %}>
+                                        {{ priority }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="status">Status</label>
+                            <select id="status" name="status" required>
+                                {% for status in approved_statuses %}
+                                    <option value="{{ status }}" {% if enquiry['status'] == status %}selected{% endif %}>
+                                        {{ status }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="assigned-to">Assigned to</label>
+                            <input type="text" id="assigned-to" name="assigned-to" value="{{ enquiry['assigned_to'] }}" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="enquiry-source">Enquiry source</label>
+                            <select id="enquiry-source" name="enquiry-source" required>
+                                {% for source in approved_sources %}
+                                    <option value="{{ source }}" {% if enquiry['enquiry_source'] == source %}selected{% endif %}>
+                                        {{ source }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="estimated-value">Estimated value</label>
+                            <input type="number" id="estimated-value" name="estimated-value" step="0.01" min="0" value="{{ enquiry['estimated_value'] }}" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="follow-up-date">Follow-up date</label>
+                            <input type="date" id="follow-up-date" name="follow-up-date" value="{{ enquiry['follow_up_date'] or '' }}">
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label for="enquiry-details">Enquiry details</label>
+                            <textarea id="enquiry-details" name="enquiry-details" rows="3">{{ enquiry['enquiry_details'] or '' }}</textarea>
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label for="next-action">Next action</label>
+                            <input type="text" id="next-action" name="next-action" value="{{ enquiry['next_action'] or '' }}">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-button">
+                        Save changes
+                    </button>
+
+                    <a href="{{ url_for('enquiry_details', reference_number=enquiry['reference_number']) }}" class="secondary-button">
+                        Cancel
+                    </a>
+                </form>
+            </section>
+
+        {% else %}
+            <section class="dashboard-section">
+                <h2>Enquiry details</h2>
+
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h3>Customer information</h3>
+                        <p><strong>Name:</strong> {{ enquiry['customer_name'] }}</p>
+                        <p><strong>Email:</strong> {{ enquiry['customer_email'] }}</p>
+                        <p><strong>Phone:</strong> {{ enquiry['customer_phone'] }}</p>
+                    </div>
+
+                    <div class="detail-card">
+                        <h3>Enquiry information</h3>
+                        <p><strong>Type:</strong> {{ enquiry['enquiry_type'] }}</p>
+                        <p><strong>Priority:</strong> {{ enquiry['priority'] }}</p>
+                        <p><strong>Status:</strong> {{ enquiry['status'] }}</p>
+                        <p><strong>Assigned to:</strong> {{ enquiry['assigned_to'] }}</p>
+                        <p><strong>Source:</strong> {{ enquiry['enquiry_source'] }}</p>
+                        <p><strong>Estimated value:</strong> Rs {{ '%.2f'|format(enquiry['estimated_value']) }}</p>
+                    </div>
+
+                    <div class="detail-card">
+                        <h3>Follow-up information</h3>
+                        <p><strong>Follow-up date:</strong> {{ enquiry['follow_up_date'] or 'Not set' }}</p>
+                        <p><strong>Next action:</strong> {{ enquiry['next_action'] or 'Not set' }}</p>
+                        <p><strong>Enquiry details:</strong> {{ enquiry['enquiry_details'] or 'Not provided' }}</p>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <a href="{{ url_for('edit_enquiry', reference_number=enquiry['reference_number']) }}" class="secondary-button">
+                        Edit enquiry
+                    </a>
+
+                    <a href="{{ url_for('ai_follow_up_suggestion', reference_number=enquiry['reference_number']) }}" class="secondary-button">
+                        AI follow-up draft
+                    </a>
+
+                    {% if enquiry['status'] != 'Closed' %}
+                        <form method="POST" action="{{ url_for('close_enquiry', reference_number=enquiry['reference_number']) }}" class="inline-form">
+                            <button type="submit" class="secondary-button">
+                                Close enquiry
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('reopen_enquiry', reference_number=enquiry['reference_number']) }}" class="inline-form">
+                            <button type="submit" class="secondary-button">
+                                Reopen enquiry
+                            </button>
+                        </form>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('delete_enquiry', reference_number=enquiry['reference_number']) }}" class="inline-form">
+                        <button type="submit" class="danger-button">
+                            Delete enquiry
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="dashboard-section">
+                <h2>Customer commitments</h2>
+
+                <p class="section-description">
+                    A commitment records what was promised to the customer, when it is due, and who is responsible for delivering it.
+                </p>
+
+                {% if commitments %}
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Commitment</th>
+                                    <th>Due date</th>
+                                    <th>Due time</th>
+                                    <th>Responsible person</th>
+                                    <th>Status</th>
+                                    <th>Update status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for commitment in commitments %}
+                                    <tr>
+                                        <td>{{ commitment['commitment_text'] }}</td>
+                                        <td>{{ commitment['due_date'] }}</td>
+                                        <td>{{ commitment['due_time'] or 'Not set' }}</td>
+                                        <td>{{ commitment['responsible_person'] }}</td>
+                                        <td>{{ commitment['status'] }}</td>
+                                        <td>
+                                            {% if commitment['status'] == 'Open' %}
+                                                <form method="POST" action="{{ url_for('update_commitment', commitment_id=commitment['id'], reference_number=enquiry['reference_number']) }}" class="inline-form">
+                                                    <input type="hidden" name="commitment-status" value="Completed">
+                                                    <button type="submit" class="small-button">
+                                                        Mark completed
+                                                    </button>
+                                                </form>
+
+                                                <form method="POST" action="{{ url_for('update_commitment', commitment_id=commitment['id'], reference_number=enquiry['reference_number']) }}" class="inline-form">
+                                                    <input type="hidden" name="commitment-status" value="Missed">
+                                                    <button type="submit" class="small-button danger-button">
+                                                        Mark missed
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="muted-text">No action needed</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No customer commitments have been added yet.</p>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('add_commitment', reference_number=enquiry['reference_number']) }}" class="form-card">
+                    <div class="form-grid">
+                        <div class="form-field full-width">
+                            <label for="commitment-text">What was promised to the customer?</label>
+                            <input type="text" id="commitment-text" name="commitment-text" placeholder="For example: Send quotation by 3 pm" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="due-date">Due date</label>
+                            <input type="date" id="due-date" name="due-date" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="due-time">Due time</label>
+                            <input type="time" id="due-time" name="due-time">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="responsible-person">Responsible person</label>
+                            <input type="text" id="responsible-person" name="responsible-person" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-button">
+                        Add commitment
+                    </button>
+                </form>
+            </section>
+
+            <section class="dashboard-section">
+                <h2>Enquiry notes</h2>
+
+                {% if notes %}
+                    <div class="notes-list">
+                        {% for note in notes %}
+                            <div class="note-card">
+                                <p>{{ note['note_text'] }}</p>
+                                <span class="muted-text">{{ note['created_at'] }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No notes have been added yet.</p>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('add_note', reference_number=enquiry['reference_number']) }}" class="form-card">
+                    <div class="form-field">
+                        <label for="note-text">Add a note</label>
+                        <textarea id="note-text" name="note-text" rows="3" required></textarea>
+                    </div>
+
+                    <button type="submit" class="primary-button">
+                        Add note
+                    </button>
+                </form>
+            </section>
+        {% endif %}
+    </main>
+
+    <footer class="site-footer">
+        <p>Enquiry Tracker | Day 75: Customer commitments</p>
+    </footer>
+</body>
+</html>
